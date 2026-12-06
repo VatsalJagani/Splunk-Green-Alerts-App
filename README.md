@@ -106,6 +106,13 @@ To uninstall the app, the users can follow the below steps:
 
 ## Release Notes
 
+#### Version 1.3.1 (Dec 2026)
+* Fixed: a group seen for the first time as green was stored as red, so the next green run sent a false "resolved" alert.
+* Fixed: changing `groupbyfields` on an alert failed to clear that alert's old state, because the KVStore delete query was not sent as JSON in the URL.
+* Fixed: an alert name containing `/` broke its state tracking.
+* Fixed: a multivalue group-by field stopped the command with an error.
+* Added unit tests that run in CI on Python 3.9 and 3.13.
+
 #### Version 1.3.0 (July 2026)
 * Added compatibility with Python 3.13 while retaining Python 3.9 / existing Splunk support.
 * `splunk-sdk` pinned to 2.1.1 (compatible with both Python 3.9 and 3.13).

@@ -7,14 +7,20 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: read
 
 jobs:
   on_main:
     name: "Build, Splunkbase App Inspect, App Utilities"
     runs-on: "ubuntu-latest"
+    # app_utilities open a pull request with generated files, which needs these two.
+    permissions:
+      contents: write
+      pull-requests: write
 
     steps:
-      - uses: VatsalJagani/splunk-app-action@v7
+      - uses: VatsalJagani/splunk-app-action@7e21d4cf75a6a28df54cfafad022bbd577cd353f # v7.1.0
         with:
           to_make_permission_changes: true
           splunkbase_username: ${{ secrets.SPLUNKBASE_USERNAME }}
@@ -25,3 +31,4 @@ jobs:
           python_requirements_file: "lib/requirements.txt"
         env:
           SPLUNK_APP_ACTION_1: "rm -f CLAUDE.md"
+          SPLUNK_APP_ACTION_2: "rm -rf tests"
