@@ -13,8 +13,9 @@ Usually with Splunk alerts, you create an alert when there is an issue with the 
 * Author - Vatsal Jagani
 * Creates Index - False
 * Compatible with:
-    * Splunk Cloud
+    * Splunk Cloud 10.2 or later
     * Splunk Enterprise version: 10.2.x, 10.4.x
+    * Python 3.13
     * OS: Platform Independent
     * Browser: Google Chrome, Mozilla Firefox, Safari
 
@@ -111,7 +112,9 @@ To uninstall the app, the users can follow the below steps:
 * Fixed: changing `groupbyfields` on an alert failed to clear that alert's old state, because the KVStore delete query was not sent as JSON in the URL.
 * Fixed: an alert name containing `/` broke its state tracking.
 * Fixed: a multivalue group-by field stopped the command with an error.
-* Added unit tests that run in CI on Python 3.9 and 3.13.
+* Added unit tests that run in CI on Python 3.13.
+* The custom command now runs on Python 3.13 only, so the app needs Splunk Enterprise 10.2 or later, or Splunk Cloud 10.2 or later. Python 3.9 is no longer supported.
+* `splunk-sdk` updated to 3.0.2.
 
 #### Version 1.3.0 (July 2026)
 * Added compatibility with Python 3.13 while retaining Python 3.9 / existing Splunk support.
