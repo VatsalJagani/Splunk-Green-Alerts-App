@@ -18,7 +18,7 @@ python -m pytest tests
 There is no Makefile or local build script. All CI/CD is handled by GitHub Actions via the `VatsalJagani/splunk-app-action` reusable action:
 
 - **On PR** (`.github/workflows/on_pr.yml`): Runs the unit tests on Python 3.9 and 3.13, then local Splunk app inspection (linting) and validates `lib/requirements.txt`. `tests/` is removed from the built package.
-- **On push to `develop`** (`.github/workflows/on_main.yml`): Generates app utilities (`whats_in_the_app`, `logger`), runs app inspection, and uploads to Splunkbase.
+- **On push to `develop`** (`.github/workflows/on_main.yml`): Generates app utilities (`whats_in_the_app`, `logger`) and runs app inspection. Nothing is uploaded to Splunkbase: the Splunkbase login is only used for AppInspect.
 
 To trigger validation: open a PR against `develop`. App inspection can't run locally without the GitHub Action runner.
 
