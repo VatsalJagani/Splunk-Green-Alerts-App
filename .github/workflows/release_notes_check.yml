@@ -1,0 +1,44 @@
+name: Release Notes Check
+
+# Each PR that changes the app adds a line under "#### Unreleased" in the Release Notes
+# section of README.md (add the heading above the newest version if it isn't there).
+# Those lines become the next release's notes. See .github/RELEASING.md.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - 'bin/**'
+      - 'default/**'
+      - 'lib/**'
+      - 'metadata/**'
+      - 'static/**'
+
+permissions:
+  contents: read
+
+jobs:
+  release-notes:
+    name: Release notes
+    # Dependabot can't write release notes. Its updates are added to the notes in the
+    # release PR instead, which lists them.
+    if: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Check that the release notes have been updated
+      run: |
+        # If this step fails, add a line about your change under "#### Unreleased" in the
+        # Release Notes section of README.md.
+        ! git diff --quiet "$(git merge-base origin/develop HEAD)" -- README.md \
+          && echo "Thanks for adding release notes!"
