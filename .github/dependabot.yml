@@ -1,7 +1,9 @@
 version: 2
 updates:
+  # Python packages the app ships in lib/. Dependabot reads .python-version (3.13,
+  # the Python Splunk runs the command on), so it only offers versions that work there.
   - package-ecosystem: pip
-    directory: /
+    directory: /lib
     schedule:
       interval: weekly
     groups:
