@@ -39,7 +39,7 @@ jobs:
     runs-on: "ubuntu-latest"
 
     steps:
-      - uses: VatsalJagani/splunk-app-action@7e21d4cf75a6a28df54cfafad022bbd577cd353f # v7.1.0
+      - uses: VatsalJagani/splunk-app-action@e3ca831be689e3c82fa74c2c8656da2a40c11fb5 # v7.2.0
         with:
           local_app_inspect: true
           to_make_permission_changes: true
