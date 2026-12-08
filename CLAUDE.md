@@ -62,4 +62,8 @@ Logs write to `/var/log/splunk/greenalert_*.log` with sourcetype `greenalert:log
 ## Branching
 
 - Default/integration branch: `develop`
-- Splunkbase deploy triggers on push to `develop`
+- Each PR that changes the app adds a line under `#### Unreleased` in the README's Release Notes (checked by `.github/workflows/release_notes_check.yml`).
+
+## Releasing
+
+Releases are cut with the Prepare release workflow, which opens a PR that sets the version in `default/app.conf` and turns `#### Unreleased` into the new version's notes. After it merges and the `develop` build passes, `.github/workflows/release.yml` tags `vX.Y.Z` and publishes the GitHub release with the app `.tgz`. Uploading to Splunkbase is manual. Full steps: `.github/RELEASING.md`.
