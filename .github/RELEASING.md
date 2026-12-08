@@ -1,8 +1,8 @@
 # Releasing
 
-A release is one PR, opened by a workflow. Once it merges into `develop` and the app
-build on `develop` passes, the [Release workflow](workflows/release.yml) publishes it on
-GitHub.
+A release is one PR, opened by a workflow. Once it's merged into `develop`, you run the
+[Release workflow](workflows/release.yml), which publishes it on GitHub. Neither
+workflow runs on its own, so ordinary merges never release anything.
 
 | Step | Who |
 | --- | --- |
@@ -10,7 +10,8 @@ GitHub.
 | Choose the version and start the release | You: run the Prepare release workflow |
 | Check the notes and add the Dependabot updates in the release PR | You, or whoever you ask, then you merge it |
 | Build the app and run AppInspect | The build workflow (`on_main.yml`), as on every push to `develop` |
-| Tag `vX.Y.Z`, publish the GitHub release with its notes and the app `.tgz` | Release workflow, after that build passes |
+| Start the Release workflow | You: run it on `develop` after merging the release PR |
+| Tag `vX.Y.Z`, publish the GitHub release with its notes and the app `.tgz` | Release workflow, once that build passes |
 | Upload the new version to Splunkbase | You: no workflow uploads to Splunkbase |
 
 
@@ -51,13 +52,15 @@ or `static/`, and fails if `README.md` isn't changed too.
    mentioning (Dependabot PRs skip the Release Notes Check).
 
 4. Merge it. The build workflow builds the app and runs AppInspect on the merge commit.
-   Once that passes, the Release workflow:
+
+5. In the Actions tab, open Release and click Run workflow on `develop`. It waits for
+   that build, stops if the build failed, and otherwise:
     * creates the tag `v1.3.1` on that commit,
     * publishes the GitHub release `v1.3.1`, marked Latest, with that version's notes from
       `README.md`, the list of commits since the previous release, and the app build
       (`green_alerts_app_1_3_1_1.tgz`) attached.
 
-5. Upload that `.tgz` from the
+6. Upload that `.tgz` from the
    [Releases page](https://github.com/VatsalJagani/Splunk-Green-Alerts-App/releases) to
    [Splunkbase](https://splunkbase.splunk.com/app/7016) as the new version.
 
@@ -75,20 +78,21 @@ branch with `python3 .github/scripts/release.py prepare 1.3.1` and open the PR y
 * If something merges into `develop` while the release PR is open, run Prepare release
   again with the same version. It rebuilds the release PR from the new `develop`, so
   add any changes you made in the PR again.
-* The Release workflow runs after every build of `develop`. When the version in
-  `default/app.conf` is already released, it finds nothing to do and stops.
+* The Release workflow releases the version in `default/app.conf` on `develop`'s newest
+  commit. When that version is already released, it says so and does nothing.
 
 
 ## If a release fails
 
-If the build on the merge commit fails, nothing is released. Fix it in a PR (put its
-note under the new version's heading, since that version isn't out yet). When the build
-of that PR's merge passes, the Release workflow releases the version from there.
+If the build on the merge commit fails, the Release workflow stops and nothing is
+released. Fix it in a PR (put its note under the new version's heading, since that
+version isn't out yet), merge it, and run Release again. It releases the version from
+that newer commit.
 
 Nothing is pushed until the build is checked and the notes are written, so a failure
 there leaves nothing to clean up. Each step runs only if it isn't done yet, so if it
-fails later (e.g. after pushing the tag), open the failed Release run in the Actions tab
-and click Re-run jobs to finish the remaining steps.
+fails later (e.g. after pushing the tag), run Release again (or click Re-run jobs on the
+failed run) to finish the remaining steps on the tagged commit.
 
 The workflow also stops with an error if `default/app.conf` names a version older than
 the newest release, instead of publishing it as Latest.

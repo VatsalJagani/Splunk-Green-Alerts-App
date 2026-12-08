@@ -3,8 +3,8 @@ name: Prepare release
 # Starts a release: run it from the Actions tab (Prepare release, then Run workflow on
 # develop) with the new version. It opens a release PR that sets the version in
 # default/app.conf and turns the "#### Unreleased" notes in the README into that version's
-# section. Merging that PR makes the Release workflow publish the release once the app
-# build passes. See .github/RELEASING.md.
+# section. After merging that PR, run the Release workflow to publish the release. See
+# .github/RELEASING.md.
 
 on:
   workflow_dispatch:
@@ -85,7 +85,7 @@ jobs:
               echo "- No Dependabot PRs were merged since ${previous:-the last release}."
             fi
             echo
-            echo "Merging this PR builds the app on develop. Once that build passes, the Release workflow tags v${VERSION} and publishes the GitHub release with that build's .tgz attached. Then upload that .tgz to Splunkbase."
+            echo "After merging this PR, run the Release workflow on develop (Actions tab, Release, Run workflow). It waits for the app build of the merge to pass, tags v${VERSION} and publishes the GitHub release with that build's .tgz attached. Then upload that .tgz to Splunkbase."
           } > "$RUNNER_TEMP/body.md"
 
           if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[]')" ]; then
