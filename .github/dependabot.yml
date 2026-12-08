@@ -1,18 +1,11 @@
 version: 2
 updates:
-  # Dependabot reads lib/requirements.txt and the repo root's .python-version, and
-  # only offers versions that support that Python. .python-version says 3.10, the
-  # oldest Python Dependabot still supports, because the app also runs on Splunk's
-  # Python 3.9 (for example, splunk-sdk 3.x needs Python 3.13, so it isn't offered).
-  - package-ecosystem: pip
-    directory: /lib
-    schedule:
-      interval: weekly
-    groups:
-      python-dependencies:
-        patterns:
-          - "*"
-
+  # No pip updates for lib/requirements.txt. Splunk runs this app's command on
+  # Python 3.9 and 3.13 (python.required in default/commands.conf), so .python-version
+  # says 3.9. Dependabot's pip updater no longer supports Python 3.9 and stops with an
+  # error, and with a newer Python it would offer versions that break on 3.9 (such as
+  # splunk-sdk 3.x, which needs 3.13). Update lib/requirements.txt by hand, with
+  # versions that install on both Pythons.
   - package-ecosystem: github-actions
     directory: /
     schedule:
