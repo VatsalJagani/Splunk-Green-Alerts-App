@@ -22,6 +22,16 @@ KVSTORE_DATA_COLLECTION = "green_alerts_data_collection"
 
 
 
+def kvstore_path(collection_name, key=None, **params):
+    """Build a KVStore REST path. The key is fully URL-encoded (including "/"),
+    so an alert name can never point the request at a different endpoint."""
+    path = f"/servicesNS/nobody/{APP_NAME}/storage/collections/data/{collection_name}"
+    if key is not None:
+        path += "/" + urllib.parse.quote(str(key), safe="")
+    params["output_mode"] = "json"
+    return path + "?" + urllib.parse.urlencode(params)
+
+
 def generate_hash(input_string, algorithm='sha256'):
     hash_object = hashlib.new(algorithm)
     hash_object.update(input_string.encode())
@@ -41,7 +51,7 @@ class GreenAlertCommand(StreamingCommand):
     def read_kvstore_lookup_value(self, collection_name, key, raiseNoErrors=False):
         try:
             _, serverContent = rest.simpleRequest(
-                f"/servicesNS/nobody/{APP_NAME}/storage/collections/data/{collection_name}/{urllib.parse.quote(key)}?output_mode=json",
+                kvstore_path(collection_name, key),
                 method="GET",
                 sessionKey=self.session_key,
                 raiseAllErrors=True,
@@ -55,7 +65,7 @@ class GreenAlertCommand(StreamingCommand):
 
     def write_kvstore_lookup_value(self, collection_name, data=None):
         _, serverContent = rest.simpleRequest(
-            f"/servicesNS/nobody/{APP_NAME}/storage/collections/data/{collection_name}?output_mode=json",
+            kvstore_path(collection_name),
             jsonargs=json.dumps(data),
             method="POST",
             sessionKey=self.session_key,
@@ -66,7 +76,7 @@ class GreenAlertCommand(StreamingCommand):
 
     def update_kvstore_lookup_value(self, collection_name, key, data):
         _, serverContent = rest.simpleRequest(
-            f"/servicesNS/nobody/{APP_NAME}/storage/collections/data/{collection_name}/{urllib.parse.quote(key)}?output_mode=json",
+            kvstore_path(collection_name, key),
             jsonargs=json.dumps(data),
             method="POST",
             sessionKey=self.session_key,
@@ -76,11 +86,12 @@ class GreenAlertCommand(StreamingCommand):
 
 
     def delete_kvstore_lookup_by_query(self, collection_name, query):
-        _, serverContent = rest.simpleRequest(
-            f"/servicesNS/nobody/{APP_NAME}/storage/collections/data/{collection_name}?output_mode=json",
-            postargs={
-                "query": query
-            },
+        # The KVStore reads the delete filter from the URL as a JSON string. Without a
+        # valid "query" parameter, a DELETE on the collection removes every record.
+        if not query:
+            raise ValueError("Refusing to delete KVStore records without a query.")
+        rest.simpleRequest(
+            kvstore_path(collection_name, query=json.dumps(query)),
             method="DELETE",
             sessionKey=self.session_key,
             raiseAllErrors=True,
@@ -134,6 +145,11 @@ class GreenAlertCommand(StreamingCommand):
 
     def stream(self, records):
         logger.info("Green-alert Command stream()")
+        if not self.search_results_info or not self.search_results_info.auth_token:
+            logger.error("Unable to get session key in the custom command.")
+            raise Exception("Unable to get session key.")
+        self.session_key = self.search_results_info.auth_token
+
         if self.alertname and str(self.alertname) != "None":
             alert_name = self.alertname
         elif self.search_results_info.label:
@@ -144,10 +160,6 @@ class GreenAlertCommand(StreamingCommand):
         logger.info(f"INPUT - groupbyfields: {self.groupbyfields}")
         logger.info(f"INPUT - statusfield: {self.statusfield}")
 
-        if not self.search_results_info or not self.search_results_info.auth_token:
-            self.logger.error("Unable to get session key in the custom command.")
-            raise Exception("Unable to get session key.")
-        self.session_key = self.search_results_info.auth_token
 
         try:
             groupby_field_names_lst_from_input = self._groupby_fields_str_to_list(self.groupbyfields)
@@ -188,13 +200,15 @@ class GreenAlertCommand(StreamingCommand):
                         pass   # No group by field
                     else:
                         for gf in groupby_field_names_lst_from_input:
-                            groupby_field_values += record.get(gf, "NONE")
+                            value = record.get(gf, "NONE")
+                            # A multivalue field arrives as a list; join it so it hashes consistently.
+                            groupby_field_values += ",".join(map(str, value)) if isinstance(value, list) else str(value)
                             groupby_field_values += "|"
 
                     hash_value = generate_hash(value1+groupby_field_values)
 
                     last_data_value_from_lookup = self.read_kvstore_lookup_value(KVSTORE_DATA_COLLECTION, hash_value, raiseNoErrors=True)
-                    record_status = record[self.statusfield].upper().strip()
+                    record_status = str(record[self.statusfield]).upper().strip()
                     logger.debug(f"RECORD - last_data_value_from_lookup={last_data_value_from_lookup}, record_status={record_status}")
 
                     if last_data_value_from_lookup:
@@ -217,7 +231,9 @@ class GreenAlertCommand(StreamingCommand):
                             yield record
                             self.write_kvstore_data_value(alert_name, hash_value, groupby_field_values, "RED")
                         elif record_status == "GREEN":
-                            self.write_kvstore_data_value(alert_name, hash_value, groupby_field_values, "RED")
+                            # First time this group is seen and it's healthy: remember GREEN, so the
+                            # next GREEN run doesn't raise a false "resolved" alert.
+                            self.write_kvstore_data_value(alert_name, hash_value, groupby_field_values, "GREEN")
 
                 else:
                     logger.info(f"This record ({record}) does not have any status field hence ignoring.")
