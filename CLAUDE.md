@@ -8,12 +8,19 @@ A Splunk App that generates **green alerts** (notifications when issues resolve)
 
 ## Build, Lint, Test, Deploy
 
+Unit tests run outside Splunk with fakes for `splunk.rest` and an in-memory KVStore (`tests/conftest.py`):
+
+```
+pip install -r lib/requirements.txt pytest
+python -m pytest tests
+```
+
 There is no Makefile or local build script. All CI/CD is handled by GitHub Actions via the `VatsalJagani/splunk-app-action` reusable action:
 
-- **On PR** (`.github/workflows/on_pr.yml`): Runs local Splunk app inspection (linting) and validates `lib/requirements.txt`.
-- **On push to `develop`** (`.github/workflows/on_main.yml`): Generates app utilities (`whats_in_the_app`, `logger`), runs app inspection, and uploads to Splunkbase.
+- **On PR** (`.github/workflows/on_pr.yml`): Runs the unit tests on Python 3.9 and 3.13, then local Splunk app inspection (linting) and validates `lib/requirements.txt`. `tests/` is removed from the built package.
+- **On push to `develop`** (`.github/workflows/on_main.yml`): Generates app utilities (`whats_in_the_app`, `logger`) and runs app inspection. Nothing is uploaded to Splunkbase: the Splunkbase login is only used for AppInspect.
 
-To trigger validation: open a PR against `develop`. There is no way to run these checks locally without the GitHub Action runner.
+To trigger validation: open a PR against `develop`. App inspection can't run locally without the GitHub Action runner.
 
 ## Architecture
 
@@ -23,11 +30,11 @@ To trigger validation: open a PR against `develop`. There is no way to run these
 2. **`bin/green_alert_cmd.py`** (streaming custom command) processes each result row:
    - Queries `green_alerts_details_collection` KVStore to get/set the group-by field schema for this alert.
    - Queries `green_alerts_data_collection` KVStore to read the previous state (`RED`/`GREEN`) per unique group.
-   - Applies transition logic:
-     - **RED → first RED**: suppress (already alerted)
-     - **GREEN → RED**: yield row (new problem — red alert)
-     - **RED → GREEN**: yield row (problem resolved — green alert)
-     - **GREEN → first GREEN**: suppress (steady-state OK)
+   - Applies transition logic (previous state → this run):
+     - **none → RED** and **GREEN → RED**: yield row (red alert), store RED
+     - **RED → RED**: yield row again (red alerts repeat while the issue lasts)
+     - **RED → GREEN**: yield row once (problem resolved: green alert), store GREEN
+     - **none → GREEN** and **GREEN → GREEN**: suppress, store GREEN
    - Updates the KVStore entry with the new state.
 
 ### Key Files
