@@ -107,7 +107,7 @@ To uninstall the app, the users can follow the below steps:
 
 ## Release Notes
 
-#### Unreleased
+#### Version 2.0.0 (Dec 2026)
 * Fixed: a group seen for the first time as green was stored as red, so the next green run sent a false "resolved" alert.
 * Fixed: changing `groupbyfields` on an alert failed to clear that alert's old state, because the KVStore delete query was not sent as JSON in the URL.
 * Fixed: an alert name containing `/` broke its state tracking.
